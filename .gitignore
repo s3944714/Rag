@@ -1,0 +1,19 @@
+# Environments
+venv/
+*.egg-info/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+
+# OS junk
+.DS_Store
+
+# Data (often too large/sensitive for git)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
