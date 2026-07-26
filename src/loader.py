@@ -86,19 +86,18 @@ class DocumentProcessor:
         )
         return response.content[0].text
     
-    
-           
-      
-    
+
 if __name__ == "__main__":
     processor = DocumentProcessor(chunk_size=200, overlap=50)
-    chunks = processor.process_folder(Path("data/raw"))
-    logger.info(f"Total chunks from all documents: {len(chunks)}")
-    print(f"Total chunks from all documents: {len(chunks)}")
-
-    processor.store_chunks(chunks)
-    print(f"Stored {processor.collection.count()} chunks in ChromaDB")
-
+    count = processor.collection.count()
+    print(f"DEBUG: count is {count}")
+    if count == 0:
+        chunks = processor.process_folder(Path("data/raw"))
+        logger.info(f"Total chunks from all documents: {len(chunks)}")
+        print(f"Total chunks from all documents: {len(chunks)}")
+        processor.store_chunks(chunks)
+        print(f"Stored {processor.collection.count()} chunks in ChromaDB")
+                   
     answer = processor.answer_question("What is Python used for?")
     logger.info(f"Answer to 'What is Python used for?': {answer}")
     print("\n--- ANSWER ---")
