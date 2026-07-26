@@ -1,11 +1,21 @@
 from pathlib import Path
 import os
+import logging
 from dotenv import load_dotenv
 from anthropic import Anthropic
 from sentence_transformers import SentenceTransformer
 import chromadb
 
-folder = Path("data/raw")
+
+logging.basicConfig(
+    filename = 'logs/app.log',
+    format = '%(asctime)s %(message)s',
+    level=logging.INFO,
+
+)
+
+logger = logging.getLogger(__name__)
+
 
 class DocumentProcessor:
     def __init__(self, chunk_size=200, overlap=50):
@@ -24,7 +34,7 @@ class DocumentProcessor:
                 contents = f.read()
             return contents
         except FileNotFoundError:
-            print(f"File not found: {file_path}")
+            logger.warning(f"File not found: {file_path}")
             return None
         
     def load_all_documents(self, folder_path):
@@ -83,12 +93,14 @@ class DocumentProcessor:
 if __name__ == "__main__":
     processor = DocumentProcessor(chunk_size=200, overlap=50)
     chunks = processor.process_folder(Path("data/raw"))
+    logger.info(f"Total chunks from all documents: {len(chunks)}")
     print(f"Total chunks from all documents: {len(chunks)}")
 
     processor.store_chunks(chunks)
     print(f"Stored {processor.collection.count()} chunks in ChromaDB")
 
     answer = processor.answer_question("What is Python used for?")
+    logger.info(f"Answer to 'What is Python used for?': {answer}")
     print("\n--- ANSWER ---")
     print(answer)
 
