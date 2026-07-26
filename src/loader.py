@@ -1,4 +1,7 @@
 from pathlib import Path
+import os
+from dotenv import load_dotenv
+from anthropic import Anthropic
 from sentence_transformers import SentenceTransformer
 import chromadb
 
@@ -6,11 +9,14 @@ folder = Path("data/raw")
 
 class DocumentProcessor:
     def __init__(self, chunk_size=200, overlap=50):
+        load_dotenv()
+        self.claude = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
         self.chunk_size = chunk_size
         self.overlap = overlap
         self.model = SentenceTransformer("all-MiniLM-L6-v2")
         self.client = chromadb.PersistentClient(path="./chroma_db")
         self.collection = self.collection = self.client.get_or_create_collection(name="documents")
+        
         
     def load_document(self, file_path):
         try:
@@ -53,11 +59,24 @@ class DocumentProcessor:
           embeddings = self.embed_chunk(chunk)
           self.collection.add(ids=[chunk_id], embeddings=[embeddings],documents=[chunk])
 
-
     def search (self, query, n_results=3):
         query_embeddings = self.embed_chunk(query)
         results = self.collection.query(query_embeddings=[query_embeddings], n_results=n_results)
         return results
+    
+    def answer_question(self, query, n_results=3):
+        results = self.search(query, n_results)
+        chunk_texts = results["documents"][0]
+        combined_results ="\n\n".join(chunk_texts)
+        prompt = f"Answer the Question using only this context: \n\n{combined_results}\n\nquestion: {query}"
+        response = self.claude.messages.create(
+            model="claude-sonnet-4-5",
+            max_tokens=1024,
+            messages=[{"role": "user", "content": prompt}]
+        )
+        return response.content[0].text
+    
+    
            
       
     
@@ -69,5 +88,10 @@ if __name__ == "__main__":
     processor.store_chunks(chunks)
     print(f"Stored {processor.collection.count()} chunks in ChromaDB")
 
-    results = processor.search("What is Python used for?", n_results=2)
-    print(results)
+    answer = processor.answer_question("What is Python used for?")
+    print("\n--- ANSWER ---")
+    print(answer)
+
+    answer2 = processor.answer_question("What is the large language ocean?")
+    print("\n--- ANSWER 2 ---")
+    print(answer2)
