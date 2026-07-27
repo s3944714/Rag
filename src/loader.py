@@ -3,8 +3,10 @@ import os
 import logging
 from dotenv import load_dotenv
 from anthropic import Anthropic
+import anthropic
 from sentence_transformers import SentenceTransformer
 import chromadb
+import pymupdf
 
 
 logging.basicConfig(
@@ -25,22 +27,32 @@ class DocumentProcessor:
         self.model = SentenceTransformer("all-MiniLM-L6-v2")
         self.client = chromadb.PersistentClient(path="./chroma_db")
         self.collection = self.collection = self.client.get_or_create_collection(name="documents")
-        
+
         
     def load_document(self, file_path):
-        try:
-            with open(file_path, "r") as f:
-                contents = f.read()
-            return contents
+        try:    
+            if file_path.suffix ==".txt":
+                with open(file_path, "r") as f:
+                    contents = f.read()
+                return contents
+            elif file_path.suffix ==".pdf":
+                context = []
+                doc = pymupdf.open(file_path)
+                for page in doc:
+                    context.append(page.get_text())
+                return "\n".join(context)
         except FileNotFoundError:
             logger.warning(f"File not found: {file_path}")
             return None
         
+           
     def load_all_documents(self, folder_path):
         all_documents = []
         for file_path in folder_path.glob("*.txt"):
                 all_documents.append(self.load_document(file_path))
-        return all_documents
+        for file_path in folder_path.glob("*.pdf"):  
+                all_documents.append(self.load_document(file_path))      
+                return all_documents
         
     def chunk_text(self, text):
         chunks = []
