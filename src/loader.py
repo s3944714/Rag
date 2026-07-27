@@ -16,7 +16,6 @@ logging.basicConfig(
 
 logger = logging.getLogger(__name__)
 
-
 class DocumentProcessor:
     def __init__(self, chunk_size=200, overlap=50):
         load_dotenv()
@@ -79,11 +78,27 @@ class DocumentProcessor:
         chunk_texts = results["documents"][0]
         combined_results ="\n\n".join(chunk_texts)
         prompt = f"Answer the Question using only this context: \n\n{combined_results}\n\nquestion: {query}"
-        response = self.claude.messages.create(
+        try:
+            response = self.claude.messages.create(
             model="claude-sonnet-4-5",
             max_tokens=1024,
             messages=[{"role": "user", "content": prompt}]
         )
+        except anthropic.APIConnectionError as e:
+            logger.error("Underlying issue: %s", e.__cause__)
+            return("The server cannot be reached")
+            
+        except anthropic.RateLimitError as e:
+            logger.error("Rate limit hit for query '%s': %s", query, e)
+            return "Sorry, the assistant is receiving too many requests right now. Please try again shortly."
+        
+        except anthropic.AuthenticationError as e:
+            logger.error(f"authentication failed: {e.message}")
+            return "Authentication has failed"
+        except Exception as e:
+            logger.error(f"Error has been identified for query {query} {str(e)}")
+            return("Error, Please try again")
+              
         return response.content[0].text
     
 
