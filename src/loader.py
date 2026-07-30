@@ -49,10 +49,10 @@ class DocumentProcessor:
     def load_all_documents(self, folder_path):
         all_documents = []
         for file_path in folder_path.glob("*.txt"):
-                all_documents.append(self.load_document(file_path))
+                all_documents.append((file_path.name, self.load_document(file_path)))
         for file_path in folder_path.glob("*.pdf"):  
-                all_documents.append(self.load_document(file_path))      
-                return all_documents
+                all_documents.append((file_path.name, self.load_document(file_path)))  
+        return all_documents
         
     def chunk_text(self, text):
         chunks = []
@@ -66,9 +66,11 @@ class DocumentProcessor:
     def process_folder(self, folder_path):
         all_documents = self.load_all_documents(folder_path)
         all_chunks = []
-        for doc in all_documents:
-            all_chunks.extend(self.chunk_text(doc))
-        return  all_chunks
+        for filename, text in all_documents:
+            chunks = self.chunk_text(text)
+            for chunk in chunks:
+                all_chunks.append((filename, chunk))
+        return all_chunks
     
     def embed_chunk(self, text):
         embedding = self.model.encode(text)
@@ -133,3 +135,5 @@ if __name__ == "__main__":
     answer2 = processor.answer_question("What is the large language ocean?")
     print("\n--- ANSWER 2 ---")
     print(answer2)
+
+         # and this one too, just to see the difference
