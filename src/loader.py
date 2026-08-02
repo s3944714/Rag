@@ -7,7 +7,7 @@ import anthropic
 from sentence_transformers import SentenceTransformer
 import chromadb
 import pymupdf
-
+import uuid
 
 logging.basicConfig(
     filename = 'logs/app.log',
@@ -77,10 +77,12 @@ class DocumentProcessor:
         return embedding
     
     def store_chunks(self, chunks):
-      for i, chunk in enumerate(chunks):
-          chunk_id = f"chunk{i}"
+      for filename, chunk in chunks:
+          chunk_id = str(uuid.uuid4())
           embeddings = self.embed_chunk(chunk)
-          self.collection.add(ids=[chunk_id], embeddings=[embeddings],documents=[chunk])
+          self.collection.add(ids=[chunk_id], embeddings=[embeddings],documents=[chunk],metadatas=[{"source": filename}])
+          result = processor.collection.get(limit=3, include=["metadatas", "documents"])
+          print(result["metadatas"])
 
     def search (self, query, n_results=3):
         query_embeddings = self.embed_chunk(query)
